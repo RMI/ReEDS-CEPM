@@ -52,11 +52,13 @@ chasing a crash, start with them.
 | [`compare_cases.py` "Flexibly Sited Demand" slide](#compare_casespy-flexibly-sited-demand-slide-calls-the-wrong-module-fixed) | Fixed | Called `add_to_pptx` from the wrong module, dropping the slide. |
 | [`timetype=int`/`win` call GAMS files that don't exist](#runreedspy-timetypeint-and-timetypewin-call-gams-solve-files-that-dont-exist) | Open — fix identified | `runreeds.py` points both solve calls at pre-restructure paths. `seq` (every CEPM case) is unaffected. |
 | [`runreeds.py` reports success on failure, hangs on multi-case `-s`](#runreedspy-reports-success-on-a-failed-case-and-hangs-on-a-multi-case--s) | Open — worked around | **Silent.** Exit code 0 despite an aborted solve; interactive prompts hang under a wrapper. Check for `outputs.h5`, not the exit code. |
+| [`runreeds.py -s` gives cases the wrong switches](#runreedspy--s-gives-cases-the-wrong-switches-when-the--s-order-differs-from-the-cases-file) | Open — workaround | **Silent.** If the `-s` names aren't in cases-file column order, folders get the right names but other cases' switches. List `-s` cases in file order. |
 | [`z_rep` dominated by the interconnection-queue penalty](#z_rep-is-dominated-by-the-interconnection-queue-penalty-and-does-not-match-systemcostcsv) | Not a bug | `z_rep` is unusable as a cost figure and the penalty does shift buildout. Use `systemcost.csv`. |
 | [Queue constraint charges historical prescribed builds](#interconnection-queue-constraint-charges-historical-prescribed-builds-against-near-term-queue-headroom-fixed) | Fixed — not upstream | **Silent.** The queue filter goes by solve year, so a sparse yearset charges 15 years of prescriptions against the 2026 limit. `GSw_CEPM_QueueExempt=1` counts them by online year. What's left comes from the queue and prescription data sources disagreeing (e.g. SunZia), which mode `3` handles. Upstream `main` also appears never to generate the constraint under defaults. |
 | [Operating reserves effectively off by default](#operating-reserves-are-effectively-off-under-default-switches) | Expected | Reserve constraints have 0 rows under default switches (upstream design with stress periods), so the `opRes` outputs are empty and one bokehpivot section fails. |
 | [`reeds2pras` `BoundsError` for `hydud`/`hydund`](#reeds2pras-boundserror-for-hydudhydund-hydro-capacity--no-monthly-profile-data) | Open — non-fatal | Hydro-upgrade categories have no monthly profile data, so PRAS zeroes their contribution. Diagnostic layer only. |
 | [PRAS crashes on single-zone regions](#pras-crashes-on-single-zone-regions-boundserror--0-element-vectorline) | Open | A one-zone region has no lines, so `make_pras_interfaces()` throws after the solve. Use ≥ 2 zones. |
+| [Stress loop stalls on an islanded zone (VA `p124`)](#stress-period-loop-stalls-on-an-islanded-zone-in-state-runs-virginias-eastern-shore-p124) | Open | A state-run edge zone with no modeled ties misses the NEUE target every iteration. Its stress days then apply to the whole transmission group and shift the region's build mix. |
 | [CEPM inputs that end before `endyear`](#cepm-inputs-that-end-before-endyear-zero-load-sites-or-a-reverted-gas-capex-in-the-final-year) | Fixed for `endyear` 2033 | **Silent.** A solve year past an input's last year gets zero data-center load or ATB gas capex, with no error. Check input coverage whenever `endyear` moves. |
 | [pytest: hourlize tests lack data; two outdated tests](#pytest-hourlizetests-has-no-test-data-and-two-other-tests-are-out-of-date) | Open | `hourlize/tests` needs test data that has never been in the repo; `test_read_h5py_file` and hourlize's `test_main` fail because the tests are out of date. No effect on runs. |
 | [Cosmetic warnings safe to ignore](#cosmetic-warnings-safe-to-ignore) | Informational | Known-harmless warnings from `copy_files.py`, `hourly_repperiods.py`, the VRE-sites maps and bokeh "Firm Capacity". |
@@ -980,6 +982,41 @@ capacity ceiling for the constrained case.
 `start /wait` launch with no per-case return-code check, and the identical
 `input()` prompt at the same branch. Inherited, not RMI-introduced.
 
+## `runreeds.py -s` gives cases the wrong switches when the `-s` order differs from the cases file
+
+**Symptom:** none at run time — every case runs and completes. But when the
+names passed to `-s/--single` are not in the same left-to-right order as their
+columns in the cases file, the run folders get the right names and the wrong
+switches. For example, `-s caseB,caseA` against a file with columns
+`caseA,caseB` writes `runs/{batch}_caseB` with `caseA`'s switches and the
+reverse. Seen in `v20261210_pre/post_*` (Sync 2 validation), where an AZ-NM
+case and an MS-AL-GA case swapped folders. The folders were renamed by hand
+on 2026-12-14.
+
+**Root cause:** `create_case_lists()` builds `caseList` and `caseSwitches` in
+cases-file column order (`for case in df_cases.columns`, skipping names not in
+`-s`). The `if single:` block in `main()` then sets
+`casenames = single.split(',')`, which is in `-s` order. Later code pairs
+`casenames[i]` with `caseList[i]` by index, so the two lists disagree whenever
+the orders differ.
+
+**Impact:** **silent.** A mislabeled folder looks like a complete, valid run,
+and nothing downstream checks that a folder's name matches its switches.
+Comparisons, harvested caps or anything else keyed on the folder name use the
+wrong case.
+
+**Status:** not fixed. Workarounds:
+- List `-s` cases in the same order as the cases file, or run one case per call.
+- To audit a finished run, check `GSw_Region` and the other defining switches in
+  `runs/<case>/inputs_case/switches.csv` against the folder name.
+
+Fix candidate: set `casenames` from the order `create_case_lists()` used, e.g.
+by reordering `df_cases` to the `-s` order before calling it. Either way, the
+names and switch lists then come from the same loop.
+
+**Fixed upstream?** No. The same code is at tag `2026.09.21` (`runreeds.py`
+lines 881 and 912–913). Inherited, not RMI-introduced.
+
 ## `z_rep` is dominated by the interconnection-queue penalty and does not match `systemcost.csv`
 
 **Symptom:** a CEPM run's early-year objective values look implausibly large and
@@ -1254,6 +1291,46 @@ PR to upstream.
 
 **Fixed upstream?** No — identical at `2026.08.03`. Not in upstream's issue
 tracker. Inherited, not RMI-introduced.
+
+## Stress-period loop stalls on an islanded zone in state runs (Virginia's Eastern Shore, `p124`)
+
+**Symptom:** the resource-adequacy loop runs to `GSw_PRM_StressIterateMax`
+and the final NEUE is still above the `GSw_PRM_StressThreshold` target. In
+`handoff/PRAS/PRAS_<year>i<n>.h5`, nearly all EUE is in one zone, and that
+zone's EUE barely changes from one iteration to the next. Seen in post-Sync 2
+`VA_baseline` (`GSw_Region=st/VA`, `z132`): all 2029 and 2032 EUE was in
+`p124`, the Eastern Shore.
+
+**Root cause:** `p124`'s real grid tie is to Delmarva (MD/DE), which a VA-only
+run doesn't model, so the zone has no transmission and must supply its own
+roughly 190 MW peak. ReEDS's stress-period constraint counts existing units at
+derated capacity. PRAS draws outages unit by unit. With a few ~45 MW oil/gas
+steam units in a zone that small, ReEDS can see enough capacity while PRAS sees
+frequent shortfalls. The stress periods the loop adds then never make the LP
+build anything in `p124`, so the loop stalls.
+
+**Side effect on the rest of the region:** stress days are selected per
+transmission group (`transgrp_1` → `PJM_East`), so the days added for `p124`'s
+shortfalls enter the stress set for every zone in the region. In the case
+above that pulled winter cold-snap days into all of Virginia's reliability
+requirement and visibly shifted the statewide build mix. A non-converging
+islanded zone can therefore change results well beyond the zone itself.
+
+**Whether it shows up depends on the build path.** The zone's inputs can be
+identical between two runs, and the stall still appear in only one. It depends
+on whether the LP keeps the old steam units or replaces them with new gas and
+batteries (pre-Sync 2 `VA_baseline` replaced them and converged).
+
+**Status:** open, no fix. Workaround and diagnosis:
+- When a state run misses the NEUE target with flat iterations, check EUE by zone
+  in `PRAS_<year>i<n>.h5` first.
+- Options not yet tested: extend the region to include the zone's real
+  neighbors, or exclude or aggregate the islanded zone for the reliability
+  check.
+
+**Fixed upstream?** N/A. This comes from the stress-period method applied to a
+sub-national region whose edge zone has no modeled ties. The same mechanism
+exists at tag `2026.09.21`; nothing CEPM-specific causes it.
 
 ## CEPM inputs that end before `endyear`: zero load sites or a reverted gas capex in the final year
 
