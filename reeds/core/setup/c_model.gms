@@ -29,15 +29,14 @@ positive variables
   CAP_ENERGY(i,v,r,t)                      "--MWh-- battery capacity in terms of energy"
   CAP_ABOVE_LIM(tg,r,t)                    "--MW-- amount of capacity that is deployed above the interconnection queue limits"
 *>>> BEGIN CEPM ADDITION -- see CEPM/guidance/tgcap-built-plus-owed.md
-  CEPM_TGCAP_OWED(pcat,r,t,tt)             "--MW-- CEPM: prescriptions due by year tt that builds through solve year t don't yet cover"
   CEPM_TGCAP_MAND_OWED(cepm_mand,tg,st,t,tt) "--MW_ac-- CEPM: tech group tg's share of a state mandate at year tt not covered by existing capacity, builds through t, or owed prescriptions"
 *<<< END CEPM ADDITION
   CAP_RSC(i,v,r,rscbin,t)                  "--MW-- total generation capacity in MWac (MWdc for PV) for wind-ons and upv"
   GROWTH_BIN(gbin,i,st,t)                  "--MW-- total new (from INV) generation capacity in each growth bin by state and technology group"
   INV(i,v,r,t)                             "--MW-- generation capacity additions in year t"
   INV_ENERGY(i,v,r,t)                      "--MWh-- generation energy capacity additions in year t"
-  EXTRA_PRESCRIP(pcat,r,t)                 "--MW-- builds beyond those prescribed power capacity once allowed in firstyear(pcat) - exceptions for gas-ct, wind-ons, and wind-ofs"
-  EXTRA_PRESCRIP_ENERGY(pcat,r,t)          "--MWh-- builds beyond those prescribed battery energy capacity once allowed in firstyear(pcat)"
+  EXTRA_PRESCRIP(i,v,r,t)                  "--MW-- builds beyond those prescribed power capacity once allowed in firstyear(i) - exceptions for gas-ct, wind-ons, and wind-ofs"
+  EXTRA_PRESCRIP_ENERGY(i,v,r,t)           "--MWh-- builds beyond those prescribed battery energy capacity once allowed in firstyear(i)"
   INV_CAP_UP(i,v,r,rscbin,t)               "--MW-- upsized generation capacity addition in year t"
   INV_ENER_UP(i,v,r,rscbin,t)              "--MW-- upsized energy addition in year t using capacity factor to convert to capacity units"
   INV_REFURB(i,v,r,t)                      "--MW-- investment in refurbishments of technologies that use a resource supply curve"
@@ -53,7 +52,6 @@ positive variables
   STORAGE_IN_PLANT(i,v,r,allh,t)         "--MW-- hybrid plant storage charging in hour h that is charging from a coupled technology"
   STORAGE_IN_GRID(i,v,r,allh,t)          "--MW-- hybrid plant storage charging in hour h that is charging from the grid"
   AVAIL_SITE(x,allh,t)                   "--MW-- available generation from all resources at reV site x"
-  CURT(r,allh,t)                         "--MW-- curtailment from vre generators in hour h"
   MINGEN(r,allszn,t)                     "--MW-- minimum generation level in each season"
   STORAGE_IN(i,v,r,allh,t)               "--MW-- storage charging in hour h that is charging from a given source technology; not used for CSP-TES"
   STORAGE_LEVEL(i,v,r,allh,t)            "--MWh-- storage level in hour h"
@@ -164,8 +162,8 @@ EQUATION
  eq_cap_up(i,v,r,rscbin,t)                "--MW-- limit on capacity upsizing"
  eq_cap_upgrade(i,v,r,t)                  "--MW-- All purchased upgrades are greater than or equal to the sum of upgraded capacity"
  eq_ener_up(i,v,r,rscbin,t)               "--MW-- limit on energy upsizing"
- eq_forceprescription_power(pcat,r,t)     "--MW-- total power investment in prescribed capacity must equal amount from exogenous prescriptions"
- eq_forceprescription_energy(pcat,r,t)    "--MWh-- total energy investment in prescribed capacity must equal amount from exogenous prescriptions"
+ eq_forceprescription_power(i,v,r,t)     "--MW-- total power investment in prescribed capacity must equal amount from exogenous prescriptions"
+ eq_forceprescription_energy(i,v,r,t)    "--MWh-- total energy investment in prescribed capacity must equal amount from exogenous prescriptions"
  eq_refurblim(i,r,t)                      "--MW-- total refurbishments cannot exceed the amount of capacity that has reached the end of its life"
 
 * renewable supply curves
@@ -184,7 +182,6 @@ eq_interconnection_queues(tg,r,t)         "--MW-- capacity deployment limit base
  eq_cepm_tg_cap_reg(tg,r)                 "--MW_ac-- CEPM: cumulative regional cap on new investment by tech group"
  eq_cepm_tg_cap_sys_t(tg,t)               "--MW_ac-- CEPM: system-wide cap on new investment by tech group, cumulative through year t"
  eq_cepm_tg_cap_reg_t(tg,r,t)             "--MW_ac-- CEPM: regional cap on new investment by tech group, cumulative through year t"
- eq_cepm_tgcap_owed(pcat,r,t,tt)          "--MW-- CEPM: prescriptions due by year tt not yet covered by builds through solve year t"
  eq_cepm_tg_cap_sys_owed(tg,t,tt)         "--MW_ac-- CEPM: system-wide cap at later year tt on investment through t plus prescriptions owed by tt"
  eq_cepm_tg_cap_reg_owed(tg,r,t,tt)       "--MW_ac-- CEPM: regional cap at later year tt on investment through t plus prescriptions owed by tt"
  eq_cepm_tgcap_mand_owed(cepm_mand,st,t,tt)        "--MW-- CEPM: state mandate at year tt not yet covered as of solve year t, split across capped groups"
@@ -204,7 +201,6 @@ eq_interconnection_queues(tg,r,t)         "--MW-- capacity deployment limit base
  eq_capacity_limit(i,v,r,allh,t)               "--MW-- generation limited to available capacity"
  eq_capacity_limit_hybrid(r,allh,t)            "--MW-- generation from hybrid resources limited to available capacity"
  eq_capacity_limit_nd(i,v,r,allh,t)            "--MW-- generation limited to available capacity for non-dispatchable resources"
- eq_curt_gen_balance(r,allh,t)                 "--MW-- net generation and curtailment must equal gross generation"
  eq_dhyd_dispatch(i,v,r,allszn,t)              "--MWh-- dispatchable hydro seasonal energy constraint (when not allowing seasonal enregy shifting)"
  eq_min_cf(i,r,t)                              "--MWh-- minimum capacity factor constraint for each generator fleet, applied to (i,r)"
  eq_max_daily_cf(i,r,allszn,t)                 "--MWh-- maximum daily capacity factor constraint for any technology with maxdailycf(i,t) specified"
@@ -311,8 +307,8 @@ eq_interconnection_queues(tg,r,t)         "--MW-- capacity deployment limit base
  eq_CAPTRAN_ITL(itlgrp,itlgrpp,t)            "--MW-- combined flow capacity between ITL groups"
  eq_itlgrp_limit_energy(itlgrp,itlgrpp,allh,t) "--MW-- limit on combined interface energy flows for ITLs"
  eq_itlgrp_limit_prm(itlgrp,itlgrpp,ccseason,t) "--MW-- limit on combined interface PRM flows for ITLs"
- eq_firm_transfer_limit(nercr,allh,t)        "--MW-- limit net firm capacity imports into NERC regions when using stress periods"
- eq_firm_transfer_limit_cc(nercr,ccseason,t) "--MW-- limit net firm capacity imports into NERC regions when using capacity credit"
+ eq_firm_transfer_limit(transreg,allh,t)        "--MW-- limit net firm capacity imports into FERC regions when using stress periods"
+ eq_firm_transfer_limit_cc(transreg,ccseason,t) "--MW-- limit net firm capacity imports into FERC regions when using capacity credit"
  eq_offshore_no_backflow(r,rr,trtype,allh,t) "--MW-- disallow transmission flows from land to offshore zones"
 
 * storage-specific equations
@@ -574,8 +570,10 @@ $ontext
 
 The following six equations dictate how capacity is represented in the model.
 
-The first three equations handle init-X vintages (those that existed pre-2010)
-which are bounded by m_capacity_exog. With retirements (in the second and third
+The first three equations handle init-X vintages (those that existed pre-startyear)
+which are bounded by m_capacity_exog scaled by the fraction remaining after
+the degradation accumulated since coming online (degrade_init). With
+retirements (in the second and third
 equations), the constraints imply that capacity must be less than or
 equal to m_capacity_exog and monotonically decreasing over time -
 implying that if endogenous capacity was reduced in the previous year,
@@ -601,11 +599,11 @@ $offtext
 eq_cap_init_noret(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$initv(v)$(not upgrade(i))
                            $(not retiretech(i,v,r,t))$(not Sw_PCM)]..
 
-    m_capacity_exog(i,v,r,t)
+    m_capacity_exog(i,v,r,t) * degrade_init(i,v,r,t)
 
 * Account for capacity upsizing within init vintages
     + sum{(tt,rscbin)$[(tmodel(tt) or tfix(tt))$allow_cap_up(i,v,r,rscbin,tt)],
-                      degrade(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
+                      degrade_new(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
 
     =e=
 
@@ -631,11 +629,11 @@ eq_cap_init_noret(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$initv(v)$(not upgrade(i))
 eq_cap_init_retub(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$initv(v)$(not upgrade(i))
                            $retiretech(i,v,r,t)$(not Sw_PCM)]..
 
-    m_capacity_exog(i,v,r,t)
+    m_capacity_exog(i,v,r,t) * degrade_init(i,v,r,t)
 
 * Account for capacity upsizing within init vintages
     + sum{(tt,rscbin)$[(tmodel(tt) or tfix(tt))$allow_cap_up(i,v,r,rscbin,tt)],
-                      degrade(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
+                      degrade_new(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
 
     =g=
 
@@ -708,14 +706,18 @@ eq_cap_init_retmo(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$initv(v)$(not upgrade(i))
 
 eq_cap_new_noret(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$newv(v)$(not upgrade(i))
                           $(not retiretech(i,v,r,t))$(not Sw_PCM)]..
-
+    
     sum{tt$[inv_cond(i,v,r,t,tt)$(tmodel(tt) or tfix(tt))$valcap(i,v,r,tt)],
-              degrade(i,tt,t) * (INV(i,v,r,tt) + INV_REFURB(i,v,r,tt)$[refurbtech(i)$Sw_Refurb])
+              degrade_new(i,tt,t) * (INV(i,v,r,tt) + INV_REFURB(i,v,r,tt)$[refurbtech(i)$Sw_Refurb])
+        }
+
+    - sum{(tt,ttt)$[inv_cond(i,v,r,tt,ttt)$(tmodel(tt) or tfix(tt))$valcap(i,v,r,ttt)$(tt.val>=ttt.val)$(t.val>=tt.val)],
+               degrade_new(i,ttt,tt) * prescribed_retirements(i,v,r,tt,ttt)
         }
 
 * Account for capacity upsizing within new vintages
     + sum{(tt,rscbin)$[(tmodel(tt) or tfix(tt))$allow_cap_up(i,v,r,rscbin,tt)],
-                      degrade(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
+                      degrade_new(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
 
     =e=
 
@@ -742,7 +744,11 @@ eq_cap_new_noret(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$newv(v)$(not upgrade(i))
 eq_cap_energy_new_noret(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$battery(i)$(not Sw_PCM)]..
     
     sum{tt$[inv_cond(i,v,r,t,tt)$(tmodel(tt) or tfix(tt))$valcap(i,v,r,tt)],
-              degrade(i,tt,t) * INV_ENERGY(i,v,r,tt)
+              degrade_new(i,tt,t) * (INV_ENERGY(i,v,r,tt))
+        }
+        
+    - sum{(tt,ttt)$[inv_cond(i,v,r,tt,ttt)$(tmodel(tt) or tfix(tt))$valcap(i,v,r,ttt)$(tt.val>=ttt.val)$(t.val>=tt.val)],
+               degrade_new(i,ttt,tt) * prescribed_retirements_energy(i,v,r,tt,ttt)
         }
 
     + m_capacity_exog_energy(i,v,r,t)
@@ -759,12 +765,16 @@ eq_cap_new_retub(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$newv(v)$(not upgrade(i))
                           $retiretech(i,v,r,t)$(not Sw_PCM)]..
 
     sum{tt$[inv_cond(i,v,r,t,tt)$(tmodel(tt) or tfix(tt))$valcap(i,v,r,tt)],
-              degrade(i,tt,t) * (INV(i,v,r,tt) + INV_REFURB(i,v,r,tt)$[refurbtech(i)$Sw_Refurb])
+              degrade_new(i,tt,t) * (INV(i,v,r,tt) + INV_REFURB(i,v,r,tt)$[refurbtech(i)$Sw_Refurb])
       }
+
+    - sum{(tt,ttt)$[inv_cond(i,v,r,tt,ttt)$(tmodel(tt) or tfix(tt))$valcap(i,v,r,ttt)$(tt.val>=ttt.val)$(t.val>=tt.val)],
+              degrade_new(i,ttt,tt) * prescribed_retirements(i,v,r,tt,ttt)
+        }
 
 * Account for capacity upsizing within new vintages
     + sum{(tt,rscbin)$[(tmodel(tt) or tfix(tt))$allow_cap_up(i,v,r,rscbin,tt)],
-                      degrade(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
+                      degrade_new(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt) }
 
     =g=
 
@@ -791,7 +801,7 @@ eq_cap_new_retmo(i,v,r,t)$[valcap(i,v,r,t)$tmodel(t)$newv(v)$(not upgrade(i))
                           $retiretech(i,v,r,t)$(not Sw_PCM)]..
 
     sum{tt$[tprev(t,tt)$valcap(i,v,r,tt)],
-         degrade(i,tt,t) * CAP(i,v,r,tt)
+         degrade_new(i,tt,t) * CAP(i,v,r,tt)
 
          + sum{(ii,ttt)$[(tfix(ttt) or tmodel(ttt))$(yeart(ttt)<=yeart(tt))
                         $valcap(ii,v,r,ttt)$upgrade_from(ii,i)],
@@ -931,29 +941,27 @@ eq_ener_up(i,v,r,rscbin,t)$[tmodel(t)$allow_ener_up(i,v,r,rscbin,t)$(not Sw_PCM)
 * ---------------------------------------------------------------------------
 
 * Prescribe power capacity
-eq_forceprescription_power(pcat,r,t)
-    $[tmodel(t)$force_pcat(pcat,t)$Sw_ForcePrescription
-    $sum{(i,newv)$[prescriptivelink(pcat,i)], valinv(i,newv,r,t) }
+eq_forceprescription_power(i,newv,r,t)
+    $[tmodel(t)$force_prescribe(i,newv,r,t)$Sw_ForcePrescription
+    $valinv(i,newv,r,t)
     $(not Sw_PCM)]..
 
 *capacity built in the current period or prior
-    sum{(i,newv,tt)$[valinv(i,newv,r,tt)$prescriptivelink(pcat,i)
-                     $(yeart(tt)<=yeart(t))$(tmodel(tt) or tfix(tt))],
-        INV(i,newv,r,tt) + INV_REFURB(i,newv,r,tt)$[refurbtech(i)$Sw_Refurb]}
+
+        INV(i,newv,r,t) + INV_REFURB(i,newv,r,t)$[refurbtech(i)$Sw_Refurb]
 
     =e=
 
 *must equal the cumulative prescribed amount
-    sum{tt$[(yeart(tt)<=yeart(t))
-            $(tmodel(tt) or tfix(tt))],
-            noncumulative_prescriptions(pcat,r,tt)}
+
+        prescribed_build(i,newv,r,t)
 
 * plus any extra power buildouts (no penalty here - used as free slack)
 * only on or after the first year the techs are available
-    + EXTRA_PRESCRIP(pcat,r,t)$[yeart(t)>=firstyear_pcat(pcat)]
+        + EXTRA_PRESCRIP(i,newv,r,t)$[yeart(t)>=firstyear(i)]
 
 * or in regions where there is a offshore wind requirement
-    + EXTRA_PRESCRIP(pcat,r,t)$[r_offshore(r,t)$sameas(pcat,'wind-ofs')
+        + EXTRA_PRESCRIP(i,newv,r,t)$[r_offshore(r,t)$ofswind(i)
                                $(yeart(t)>=firstyear_RPS)
                                $sum{st$r_st(r,st), offshore_cap_req(st,t) }]
 ;
@@ -961,27 +969,23 @@ eq_forceprescription_power(pcat,r,t)
 * ---------------------------------------------------------------------------
 
 * Prescribe energy capacity
-eq_forceprescription_energy(pcat,r,t)
-    $[tmodel(t)$force_pcat(pcat,t)$Sw_ForcePrescription
-    $sum{(i,newv)$[prescriptivelink(pcat,i)], valinv(i,newv,r,t) }
-    $(not Sw_PCM)]..
+eq_forceprescription_energy(i,newv,r,t)
+    $[tmodel(t)$force_prescribe(i,newv,r,t)$Sw_ForcePrescription
+    $valinv(i,newv,r,t)
+    $(not Sw_PCM)
+    $battery(i)]..
 
 *energy capacity built in the current period or prior
-    sum{(i,newv,tt)$[valinv(i,newv,r,tt)$prescriptivelink(pcat,i)
-                     $(yeart(tt)<=yeart(t))$(tmodel(tt) or tfix(tt))
-                     $battery(i)],
-        INV_ENERGY(i,newv,r,tt)}
+        INV_ENERGY(i,newv,r,t)
 
     =e=
 
 *must equal the cumulative prescribed energy amount
-    sum{tt$[(yeart(tt)<=yeart(t))
-            $(tmodel(tt) or tfix(tt))],
-            noncumulative_prescriptions_energy(pcat,r,tt)}
+        prescribed_build_energy(i,newv,r,t)
 
 * plus any extra energy buildouts (no penalty here - used as free slack)
 * only on or after the first year the techs are available
-    + EXTRA_PRESCRIP_ENERGY(pcat,r,t)$[yeart(t)>=firstyear_pcat(pcat)]
+    + EXTRA_PRESCRIP_ENERGY(i,newv,r,t)$[yeart(t)>=firstyear(i)]
 ;
 
 * ---------------------------------------------------------------------------
@@ -1041,9 +1045,13 @@ eq_rsc_INVlim(r,i,rscbin,t)$[tmodel(t)
 *but the combination of m_rsc_con and rsc_agg allows for those investments
 *to be limited by the numeraire techs' m_rsc_dat
 
-*capacity indicated by the resource supply curve (scaled by rsc_capacity_scalar)
-    m_rsc_dat(r,i,rscbin,"cap")$[not evmc(i)] * (
-        1$[not rsc_capacity_scalar_i(i)] + rsc_capacity_scalar(i,r,t)$rsc_capacity_scalar_i(i))
+*capacity indicated by the resource supply curve minus exogenous (pre-start-year)
+*capacity (scaled by rsc_capacity_scalar)
+    (m_rsc_dat(r,i,rscbin,"cap")
+     - sum{(ii,v,tt)$[tfirst(tt)$rsc_agg(i,ii)$exog_rsc(i)],
+         capacity_exog_rsc(ii,v,r,rscbin,tt) } )
+        * (1$[not rsc_capacity_scalar_i(i)]
+           + rsc_capacity_scalar(i,r,t)$rsc_capacity_scalar_i(i))
 * available hydro upgrade capacity
     + hyd_add_upg_cap(r,i,rscbin,t)$(Sw_HydroCapEnerUpgradeType=1)
 
@@ -1052,10 +1060,6 @@ eq_rsc_INVlim(r,i,rscbin,t)$[tmodel(t)
 *must exceed the cumulative invested capacity in that region/class/bin...
     sum{(ii,v,tt)$[valinv(ii,v,r,tt)$(yeart(tt) <= yeart(t))$rsc_agg(i,ii)],
          INV_RSC(ii,v,r,rscbin,tt) * resourcescaler(ii) }
-
-*plus exogenous (pre-start-year) capacity, using its level in the first year (tfirst)
-    + sum{(ii,v,tt)$[tfirst(tt)$rsc_agg(i,ii)$exog_rsc(i)],
-         capacity_exog_rsc(ii,v,r,rscbin,tt) }
 
 ;
 
@@ -1130,7 +1134,7 @@ eq_site_cf(x,h,t)
         $x_r(x,r)
         $valgen(i,v,r,t)],
 * Capacity factor of techs with endogenously-modeled spur lines
-        m_cf(i,v,r,h,t)
+        sum{c$i_c(i,c), m_cf(i,c,v,r,h,t) }
 * multiplied by total capacity of those techs
         * sum{rscbin
               $[valcap(i,v,r,t)
@@ -1215,13 +1219,13 @@ eq_capacity_limit(i,v,r,h,t)
 *only vre technologies are curtailable.
 * This term accounts for energy-only and capacity-only upsizing,
 * which is initially implemented only for hydro.
-    + (m_cf(i,v,r,h,t)
+    + (sum{c$i_c(i,c), m_cf(i,c,v,r,h,t) }
         * (CAP(i,v,r,t)
 *add energy embedded in energy-only upsizing
             + sum{(tt,rscbin)$[(tmodel(tt) or tfix(tt))],
                 INV_ENER_UP(i,v,r,rscbin,tt)$allow_ener_up(i,v,r,rscbin,tt)
 *subtract energy that would be embedded in a capacity-only upsizing
-                - degrade(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt)$allow_cap_up(i,v,r,rscbin,tt) })
+                - degrade_new(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt)$allow_cap_up(i,v,r,rscbin,tt) })
       )$[not dispatchtech(i)]
 *add EVMC shape generation
     + (evmc_shape_gen(i,r,h) * CAP(i,v,r,t))
@@ -1267,7 +1271,7 @@ eq_capacity_limit_hybrid(r,h,t)
 eq_capacity_limit_nd(i,v,r,h,t)$[tmodel(t)$valgen(i,v,r,t)$nondispatch(i)]..
 
 *sum of non-dispatchable capacity multiplied by its rated capacity factor,
-    + m_cf(i,v,r,h,t) * CAP(i,v,r,t)
+    + sum{c$i_c(i,c), m_cf(i,c,v,r,h,t) } * CAP(i,v,r,t)
 
     =e=
 
@@ -1276,30 +1280,6 @@ eq_capacity_limit_nd(i,v,r,h,t)$[tmodel(t)$valgen(i,v,r,t)$nondispatch(i)]..
 
 *[plus] sum of operating reserves by type
     + sum{ortype$[Sw_OpRes$opres_model(ortype)$reserve_frac(i,ortype)$opres_h(h)],
-          OPRES(ortype,i,v,r,h,t) }
-;
-
-* ---------------------------------------------------------------------------
-
-eq_curt_gen_balance(r,h,t)$tmodel(t)..
-
-*total potential generation
-    sum{(i,v)$[valcap(i,v,r,t)$(vre(i) or storage_hybrid(i)$(not csp(i)))$(not nondispatch(i))],
-         m_cf(i,v,r,h,t) * CAP(i,v,r,t) }
-
-*[minus] curtailed generation
-    - CURT(r,h,t)$Sw_CurtMarket
-
-    =g=
-
-*must exceed realized generation; exclude hybrid plants
-    sum{(i,v)$[valgen(i,v,r,t)$vre(i)$(not nondispatch(i))], GEN(i,v,r,h,t) }
-
-*[plus] realized generation from hybrid plant
-  + sum{(i,v)$[valgen(i,v,r,t)$storage_hybrid(i)$(not csp(i))$(not nondispatch(i))], GEN_PLANT(i,v,r,h,t) }$Sw_HybridPlant
-
-*[plus] sum of operating reserves by type
-    + sum{(ortype,i,v)$[Sw_OpRes$reserve_frac(i,ortype)$opres_h(h)$valgen(i,v,r,t)$vre(i)$(not nondispatch(i))$opres_model(ortype)],
           OPRES(ortype,i,v,r,h,t) }
 ;
 
@@ -1379,7 +1359,7 @@ eq_dhyd_dispatch(i,v,r,szn,t)
     sum{h$[h_szn(h,szn)], hours(h) }
     * (CAP(i,v,r,t) + sum{(tt,rscbin)$[(tmodel(tt) or tfix(tt))],
                INV_ENER_UP(i,v,r,rscbin,tt)$allow_ener_up(i,v,r,rscbin,tt)
-             - degrade(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt)$allow_cap_up(i,v,r,rscbin,tt) })
+             - degrade_new(i,tt,t) * INV_CAP_UP(i,v,r,rscbin,tt)$allow_cap_up(i,v,r,rscbin,tt) })
     * m_cf_szn(i,v,r,szn,t)
 
     =g=
@@ -1570,11 +1550,11 @@ eq_cepm_tg_cap_reg_t(tg,r,t)
 * CEPM ADDITION -- not present upstream.
 *
 * "Built + owed": in each solve year t, every cap in force at a later modeled
-* year tt must also hold the prescriptions due by tt that the run's builds
-* through t don't yet cover. A prescription is a cumulative minimum per region
-* (eq_forceprescription_power), and builds elsewhere don't count toward it, so
-* without this a myopic solve can spend its budget in one region and later be
-* forced over the cap by a prescription in another -- an infeasible solve.
+* year tt must also hold the prescriptions due after t through tt
+* (cepm_presc_owed). eq_forceprescription_power forces each prescription as a
+* build of its own tech, vintage, region, and year, so builds through t never
+* count toward it; without this a myopic solve can spend its budget now and
+* later be forced over the cap by a prescription -- an infeasible solve.
 * Prescriptions are exogenous, so this needs no foresight; it stops the run
 * from spending, now, budget that a later prescription will need.
 *
@@ -1591,28 +1571,6 @@ eq_cepm_tg_cap_reg_t(tg,r,t)
 * counts investment from the start year. See
 * CEPM/guidance/tgcap-built-plus-owed.md.
 * ---------------------------------------------------------------------------
-
-* owed = cumulative prescriptions through tt minus the category's builds
-* through t, counted exactly as in eq_forceprescription_power (all history)
-eq_cepm_tgcap_owed(pcat,r,t,tt)
-    $[tmodel(t)$(yeart(t)>=Sw_CEPM_TgCapStartYear)
-      $tmodel_new(tt)$(yeart(tt)>yeart(t))
-      $cepm_presc_cum(pcat,r,tt)
-      $sum{tg$cepm_tg_pcat(tg,pcat), cepm_tg_cap_sys_at(tg,tt) + cepm_tg_cap_reg_at(tg,r,tt) }
-      $Sw_CEPM_TgCap$(not Sw_PCM)]..
-
-    CEPM_TGCAP_OWED(pcat,r,t,tt)
-
-    =g=
-
-* prescribed through tt
-    cepm_presc_cum(pcat,r,tt)
-
-* [minus] built of this category in this region through t
-    - sum{(i,newv,ttt)$[valinv(i,newv,r,ttt)$prescriptivelink(pcat,i)
-                        $(yeart(ttt)<=yeart(t))$(tmodel(ttt) or tfix(ttt))],
-          INV(i,newv,r,ttt) + INV_REFURB(i,newv,r,ttt)$[refurbtech(i)$Sw_Refurb] }
-;
 
 * State mandate owed: the mandate at tt, minus what will already count toward
 * it -- existing capacity at tt and builds through t still online at tt, each
@@ -1657,23 +1615,17 @@ eq_cepm_tgcap_mand_owed(cepm_mand,st,t,tt)
           cepm_mand_w(cepm_mand,i)
           * [INV(i,v,r,ttt) + INV_REFURB(i,v,r,ttt)$[refurbtech(i)$Sw_Refurb]] }
 
-* [minus] the mandate's prescriptions already counted as owed. Only where
-* eq_cepm_tgcap_owed exists (same guard), so each OWED here is bounded below by
-* its own equation and can't be inflated to shrink this one; and only in regions
+* [minus] the mandate's prescriptions already counted as owed, only in regions
 * eq_cepm_tg_cap_st_mand_owed counts for that group (cepm_mand_r). A prescription
-* elsewhere just gets no credit.
-    - sum{(pcat,r)$[cepm_mand_pcat_w(cepm_mand,pcat)$cepm_presc_cum(pcat,r,tt)
-                    $sum{tg$[cepm_tg_pcat(tg,pcat)$cepm_mand_r(cepm_mand,tg,st,r,tt)], 1 }
-                    $sum{tg$cepm_tg_pcat(tg,pcat),
-                         cepm_tg_cap_sys_at(tg,tt) + cepm_tg_cap_reg_at(tg,r,tt) }],
-          cepm_mand_pcat_w(cepm_mand,pcat) * CEPM_TGCAP_OWED(pcat,r,t,tt) }
+* elsewhere just gets no credit. See cepm_mand_presc_owed in b_inputs.gms.
+    - cepm_mand_presc_owed(cepm_mand,st,t,tt)
 ;
 
 eq_cepm_tg_cap_sys_owed(tg,t,tt)
     $[tmodel(t)$(yeart(t)>=Sw_CEPM_TgCapStartYear)
       $tmodel_new(tt)$(yeart(tt)>yeart(t))
       $cepm_tg_cap_sys_at(tg,tt)
-      $[sum{(pcat,r)$cepm_tg_pcat(tg,pcat), cepm_presc_cum(pcat,r,tt) }
+      $[sum{r, cepm_presc_cum(tg,r,tt) }
         + sum{(cepm_mand,st)$cepm_mand_k(cepm_mand,tg), cepm_mand_req(cepm_mand,st,tt) }]
       $Sw_CEPM_TgCap$(not Sw_PCM)]..
 
@@ -1700,8 +1652,7 @@ eq_cepm_tg_cap_sys_owed(tg,t,tt)
         / ilr(i) }
 
 * [plus] prescriptions owed by tt in any region, in MW_ac
-    + sum{(pcat,r)$[cepm_tg_pcat(tg,pcat)$cepm_presc_cum(pcat,r,tt)],
-          CEPM_TGCAP_OWED(pcat,r,t,tt) / cepm_pcat_ilr(pcat) }
+    + sum{r, cepm_presc_owed(tg,r,t,tt) }
 
 * [plus] this group's share of state mandates owed by tt, in MW_ac
     + sum{(cepm_mand,st)$[cepm_mand_req(cepm_mand,st,tt)
@@ -1713,7 +1664,7 @@ eq_cepm_tg_cap_reg_owed(tg,r,t,tt)
     $[tmodel(t)$(yeart(t)>=Sw_CEPM_TgCapStartYear)
       $tmodel_new(tt)$(yeart(tt)>yeart(t))
       $cepm_tg_cap_reg_at(tg,r,tt)
-      $sum{pcat$cepm_tg_pcat(tg,pcat), cepm_presc_cum(pcat,r,tt) }
+      $cepm_presc_cum(tg,r,tt)
       $Sw_CEPM_TgCap$(not Sw_PCM)]..
 
 * the regional cap in force at tt
@@ -1737,8 +1688,7 @@ eq_cepm_tg_cap_reg_owed(tg,r,t,tt)
         / ilr(i) }
 
 * [plus] prescriptions owed by tt in this region only, in MW_ac
-    + sum{pcat$[cepm_tg_pcat(tg,pcat)$cepm_presc_cum(pcat,r,tt)],
-          CEPM_TGCAP_OWED(pcat,r,t,tt) / cepm_pcat_ilr(pcat) }
+    + cepm_presc_owed(tg,r,t,tt)
 ;
 
 * A state mandate can be met in any of the state's regions, so a group's share
@@ -1779,8 +1729,7 @@ eq_cepm_tg_cap_st_mand_owed(tg,cepm_mand,st,t,tt)
         / ilr(i) }
 
 * [plus] prescriptions owed by tt in those regions, in MW_ac
-    + sum{(pcat,r)$[cepm_mand_r(cepm_mand,tg,st,r,tt)$cepm_tg_pcat(tg,pcat)$cepm_presc_cum(pcat,r,tt)],
-          CEPM_TGCAP_OWED(pcat,r,t,tt) / cepm_pcat_ilr(pcat) }
+    + sum{r$cepm_mand_r(cepm_mand,tg,st,r,tt), cepm_presc_owed(tg,r,t,tt) }
 
 * [plus] the group's share of the state mandate owed by tt, in MW_ac
     + CEPM_TGCAP_MAND_OWED(cepm_mand,tg,st,t,tt)
@@ -2360,6 +2309,7 @@ eq_CAPTRAN_PRM(r,rr,trtype,t)
 eq_prescribed_transmission(r,rr,trtype,t)
     $[routes_inv(r,rr,trtype,t)
     $tmodel(t)$(yeart(t)<firstyear_trans_nearterm)
+    $sum{tt$(yeart(tt)<=yeart(t)), trancap_fut(r,rr,"possible",trtype,tt)}
     $(not Sw_PCM)]..
 
 *all available transmission capacity expansion that is 'possible'
@@ -2557,51 +2507,51 @@ eq_itlgrp_limit_prm(itlgrp,itlgrpp,ccseason,t)
 
 * ---------------------------------------------------------------------------
 
-* NERC regions are only allowed to import firm capacity up to their limit
-eq_firm_transfer_limit(nercr,h,t)
+* FERC regions are only allowed to import firm capacity up to their limit
+eq_firm_transfer_limit(transreg,h,t)
     $[tmodel(t)
     $Sw_PRM_NetImportLimit
     $h_stress(h)]..
 
-* max net import fraction [.] * peak demand by NERC region [MW]
-    firm_import_limit(nercr,t) * peakload_nercr(nercr,t)
+* max net import fraction [.] * peak demand by FERC region [MW]
+    firm_import_limit(transreg,t) * peakload_transreg(transreg,t)
 
     =g=
 
 * net transmission imports (i.e. minus exports) accounting for losses on imports
 * imports [MW]
-    + sum{(r,rr,trtype,nercrr)
-          $[routes(rr,r,trtype,t)$routes_prm(rr,r)$routes_nercr(nercrr,nercr,rr,r)],
+    + sum{(r,rr,trtype,transregg)
+          $[routes(rr,r,trtype,t)$routes_prm(rr,r)$routes_transreg(transregg,transreg,rr,r)],
           FLOW(rr,r,h,t,trtype) * (1 - tranloss(rr,r,trtype)) }
 * exports [MW]
-    - sum{(r,rr,trtype,nercrr)
-          $[routes(r,rr,trtype,t)$routes_prm(r,rr)$routes_nercr(nercr,nercrr,r,rr)],
+    - sum{(r,rr,trtype,transregg)
+          $[routes(r,rr,trtype,t)$routes_prm(r,rr)$routes_transreg(transreg,transregg,r,rr)],
           FLOW(r,rr,h,t,trtype) }
 ;
 
 * ---------------------------------------------------------------------------
 
-* NERC regions are only allowed to import firm capacity up to their limit
-eq_firm_transfer_limit_cc(nercr,ccseason,t)
+* FERC regions are only allowed to import firm capacity up to their limit
+eq_firm_transfer_limit_cc(transreg,ccseason,t)
     $[tmodel(t)
     $Sw_PRM_NetImportLimit
     $Sw_PRM_CapCredit
     $(not Sw_PCM)]..
 
 * max net import fraction [.] * peak demand by ccseason [MW]
-    firm_import_limit(nercr,t)
-    * sum{r$r_nercr(r,nercr), peakdem_static_ccseason(r,ccseason,t) }
+    firm_import_limit(transreg,t)
+    * sum{r$r_transreg(r,transreg), peakdem_static_ccseason(r,ccseason,t) }
 
     =g=
 
 * net transmission imports (i.e. minus exports) accounting for losses on imports
 * imports [MW]
-    + sum{(r,rr,trtype,nercrr)
-          $[routes(rr,r,trtype,t)$routes_prm(rr,r)$routes_nercr(nercrr,nercr,rr,r)],
+    + sum{(r,rr,trtype,transregg)
+          $[routes(rr,r,trtype,t)$routes_prm(rr,r)$routes_transreg(transregg,transreg,rr,r)],
           PRMTRADE(rr,r,trtype,ccseason,t) * (1 - tranloss(rr,r,trtype)) }
 * exports [MW]
-    - sum{(r,rr,trtype,nercrr)
-          $[routes(r,rr,trtype,t)$routes_prm(r,rr)$routes_nercr(nercr,nercrr,r,rr)],
+    - sum{(r,rr,trtype,transregg)
+          $[routes(r,rr,trtype,t)$routes_prm(r,rr)$routes_transreg(transreg,transregg,r,rr)],
           PRMTRADE(r,rr,trtype,ccseason,t) }
 ;
 
@@ -2965,24 +2915,23 @@ eq_caa_max_cf(i,v,r,t)$[tmodel(t)$valgen(i,v,r,t)
 
 * ---------------------------------------------------------------------------
 
-*Under the Clean Air Act Section 111, the emissions from existing coal plants per state must be less than or equal to a rate-based emissions standard
-
-*The rate is equivalent to average coal CCS emissions assuming 90% capture rate [metric tons CO2 / MWh]
+*Under the Clean Air Act Section 111, the emissions from existing coal plants per state must be no greater
+*than they would be if every coal unit captured caa_capture_rate_standard of the CO2 it produces
 eq_caa_rate_standard(st,t)$[tmodel(t)
                         $(yeart(t)>=caa_coal_retire_year)
                         $Sw_Clean_Air_Act]..
 
-*rate equivalent to average coal CCS emissions assuming 90% capture rate [metric tons CO2 / MWh]
-    caa_rate_emis_standard 
+*coal emissions in that state if each unit captured at the standard's rate [metric tons CO2]
+*emit_rate plus capture_rate is the uncontrolled rate, which accounts for the capture energy penalty
+    (1 - caa_capture_rate_standard)
+    * sum{(i,v,r,h)$[valgen(i,v,r,t)$coal(i)$(not cofire(i))$r_st(r,st)$h_rep(h)],
+         hours(h) * (emit_rate("process","CO2",i,v,r,t) + capture_rate("CO2",i,v,r,t)) * GEN(i,v,r,h,t) }
 
-*coal generation in that state [MWh]
-    * sum{(i,v,r,h)$[valgen(i,v,r,t)$coal(i)$(not cofire(i))$r_st(r,st)], 
-         GEN(i,v,r,h,t)}
-    =g= 
+    =g=
 
 *coal emissions in that state [metric tons CO2]
-    sum{(i,v,r,h)$[valgen(i,v,r,t)$coal(i)$(not cofire(i))$r_st(r,st)], 
-         GEN(i,v,r,h,t) * emit_rate("process","CO2",i,v,r,t)}
+    sum{(i,v,r,h)$[valgen(i,v,r,t)$coal(i)$(not cofire(i))$r_st(r,st)$h_rep(h)],
+         hours(h) * emit_rate("process","CO2",i,v,r,t) * GEN(i,v,r,h,t) }
 ;
 
 *==========================
@@ -3463,7 +3412,7 @@ eq_storage_level(i,v,r,h,t)$[valgen(i,v,r,t)$storage(i)$tmodel(t)]..
           STORAGE_IN(i,v,r,h,t)$[storage_standalone(i) or hyd_add_pump(i)]
 
 *energy into storage from CSP field
-        + (CAP(i,v,r,t) * csp_sm(i) * m_cf(i,v,r,h,t)
+        + (CAP(i,v,r,t) * csp_sm(i) * sum{c$i_c(i,c), m_cf(i,c,v,r,h,t) }
           )$[CSP_Storage(i)$valcap(i,v,r,t)]
       )
 *[plus] water inflow energy available for hydropower that adds pumping
@@ -3763,7 +3712,7 @@ eq_plant_total_gen(i,v,r,h,t)$[storage_hybrid(i)$(not csp(i))$tmodel(t)$valgen(i
 eq_hybrid_plant_energy_limit(i,v,r,h,t)$[storage_hybrid(i)$(not csp(i))$tmodel(t)$valgen(i,v,r,t)$valcap(i,v,r,t)$Sw_HybridPlant]..
 
 * [plus] plant output
-    m_cf(i,v,r,h,t) * CAP(i,v,r,t)
+    sum{c$i_c(i,c), m_cf(i,c,v,r,h,t) } * CAP(i,v,r,t)
 
     =g=
 
@@ -3948,7 +3897,7 @@ eq_h2_demand(p,t)$[(sameas(p,"H2"))$tmodel(t)$(yeart(t)>=h2_demand_start)$(Sw_H2
 
 * assuming here that h2 production and use in H2_COMBUSTION can be temporally asynchronous
 * that is, the hydrogen does not need to produced in the same hour it is consumed by h2-ct/cc's
-    + sum{(i,v,r,h)$[valgen(i,v,r,t)$h2_combustion(i)$h_rep(h)],
+    + sum{(i,v,r,h)$[valgen(i,v,r,t)$h2_gen(i)$h_rep(h)],
             GEN(i,v,r,h,t) * hours(h) * h2_combustion_intensity * heat_rate(i,v,r,t)
     }
 ;
@@ -3979,7 +3928,7 @@ eq_h2_demand_regional(r,h,t)
 
 * region-specific H2 consumption from H2-CT/CCs
 * [MW] * [metric ton/MMBtu] * [MMBtu/MWh] = [metric tons/hour]
-    + sum{(i,v)$[valgen(i,v,r,t)$h2_combustion(i)],
+    + sum{(i,v)$[valgen(i,v,r,t)$h2_gen(i)],
             GEN(i,v,r,h,t) * h2_combustion_intensity * heat_rate(i,v,r,t)
        }
 ;
@@ -4070,7 +4019,7 @@ eq_h2_min_storage_cap(r,t)$[tmodel(t)$(Sw_H2=2)$Sw_H2_MinStorHours$(not Sw_PCM)]
     =g=
 
 * [MW] * [MMBtu/MWh] * [metric tons/MMBtu] * [hours] = [metric tons]
-    sum{(i,v)$[h2_combustion(i)$valcap(i,v,r,t)],
+    sum{(i,v)$[h2_gen(i)$valcap(i,v,r,t)],
         CAP(i,v,r,t) * heat_rate(i,v,r,t) * h2_combustion_intensity * Sw_H2_MinStorHours
     }
 ;
